@@ -120,6 +120,7 @@ public class DeviceActivity extends Activity {
     private void save() {
         if (name == null) return;
         String n = name.getText().toString().trim();
+        String oldName = d.name;
         d.name = n.isEmpty() ? "Device" : n;
         String oldSinric = d.sinricId;
         d.sinricId = sinricId.getText().toString().trim();
@@ -130,6 +131,7 @@ public class DeviceActivity extends Activity {
         d.times = Ui.number(times, 1, 10, 1);
         d.gapMs = Ui.number(gap, 0, 5000, 100);
         Store.save(this, d);
+        if (!d.name.equals(oldName)) renamed();
         // The voice link sends its list of device IDs when it connects, so reconnect after a change.
         if (!d.sinricId.equals(oldSinric == null ? "" : oldSinric)) {
             for (Device o : Store.devices(this))
@@ -252,6 +254,17 @@ public class DeviceActivity extends Activity {
                 Toast.makeText(this, "Could not save: " + e.getMessage(), Toast.LENGTH_LONG).show();
             }
         }
+    }
+
+    /** After a rename: the title bar and a pinned home-screen shortcut show the new name. */
+    private void renamed() {
+        setTitle(d.name);
+        try {
+            ShortcutManager sm = getSystemService(ShortcutManager.class);
+            // Updates the shortcut only if it is pinned; does nothing otherwise.
+            if (sm != null) sm.updateShortcuts(Collections.singletonList(
+                    new ShortcutInfo.Builder(this, "power-" + d.id).setShortLabel(d.name).build()));
+        } catch (Exception ignored) {}
     }
 
     private void pinShortcut() {

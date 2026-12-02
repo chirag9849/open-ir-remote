@@ -12,7 +12,7 @@
 - The power-button guess never uses an Off button for On, and it knows names such as "On_off", "On/Off" and "Standby".
 - Saving Sinric Pro keys or a device ID connects the voice link at once, instead of after a wait of up to a minute.
 - The app warns when two devices share one Sinric Pro device ID.
-- Deleting a device greys out its home-screen shortcut and updates the voice link.
+- Deleting a device greys out its home-screen shortcut and updates the voice link. Renaming a device updates its title bar and its shortcut label.
 - The voice link refuses oversized or malformed messages and compares signatures in constant time.
 - Shared file names keep letters from any language. Importing a file with no name no longer closes the app.
 - Release builds check that the tag, the app version and the changelog agree. Only tag builds get the release key, and the release notes list the APK's SHA-256 and its signing certificate.
