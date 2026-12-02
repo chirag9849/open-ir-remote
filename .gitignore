@@ -1,0 +1,24 @@
+# Build output
+build-out/
+obj/
+dex/
+*.apk
+*.idsig
+*.dex
+classes.jar
+
+# Signing keys and local settings: never commit these
+*.jks
+*.keystore
+*.pem
+*.key
+signing.local.ps1
+.env
+.env.*
+
+# Editors and OS files
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

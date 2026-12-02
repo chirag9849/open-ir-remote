@@ -1,0 +1,67 @@
+name: Build
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Test the IR codes
+        run: bash tools/run_tests.sh
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.1'
+      - name: Build and sign
+        env:
+          KS_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
+          RELEASE_KS_PASS: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          RELEASE_KS_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          IS_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            export KS_PATH="$RUNNER_TEMP/key.jks" KS_PASS="$RELEASE_KS_PASS" KS_ALIAS="$RELEASE_KS_ALIAS"
+            trap 'rm -f "$KS_PATH"' EXIT
+            printf '%s' "$KS_B64" | base64 -d > "$KS_PATH"
+          elif [ "$IS_TAG" = "true" ]; then
+            echo "Release builds need the SIGNING_* secrets (see docs/BUILDING.md)." >&2
+            exit 1
+          fi
+          OUT="$GITHUB_WORKSPACE/build-out" bash tools/build_apk.sh
+      - name: Delete key file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/key.jks"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: build-out/*.apk
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: apk
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "$TAG" --notes "Signed APK built on GitHub Actions. See CHANGELOG.md."
+          gh release upload "$TAG" apk/*.apk -R "$GITHUB_REPOSITORY" --clobber
