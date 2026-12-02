@@ -2,7 +2,7 @@
 
 ## Reporting a problem
 
-If you find a security problem, please report it privately: open the repository's **Security** tab and choose **Report a vulnerability**. Please do not open a public issue for it.
+If you find a security problem, please report it privately: open the repository's **Security** tab and choose **Report a vulnerability**. Please do not open a public issue for it. If that button is missing, open an issue that only says you have a security problem to report, with no details, and you will get a private way to send them.
 
 Say what you found, the app version (on the Releases page, or in Android's app info), and the steps to see it.
 
