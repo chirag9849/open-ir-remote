@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.1.1 - 2026-12-02
 
 - A real app icon, in place of Android's generic "send" icon.
 - Each screen's title bar names the screen or device. The home screen no longer shows the app name twice.
