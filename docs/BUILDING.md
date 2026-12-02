@@ -62,12 +62,15 @@ The APK appears in `build-out/`. Without signing settings, the script signs with
 
 `.github/workflows/build.yml` runs the tests and builds the APK on every push to `main`, every pull request and every manual run. The APK is attached to the run as an artifact, which you can download from the run's page in the Actions tab while signed in to GitHub. It comes as a zip file.
 
-These test builds are signed with a new throwaway key each time, unless the repository's signing secrets are set. Android will not install one over another, or over a release, because the keys differ. To switch, uninstall the app first, which deletes its saved devices. Export your devices as `.ir` files first if you want to keep them.
+These test builds are always signed with a new throwaway key. Android will not install one over another, or over a release, because the keys differ. To switch, uninstall the app first, which deletes its saved devices. Export your devices as `.ir` files first if you want to keep them.
 
-Pushing a tag such as `v0.1.0` also creates a GitHub release with the signed APK. Release builds need three repository secrets, set under Settings, Secrets and variables, Actions:
+Pushing a tag such as `v0.1.0` builds the release. The build first runs `tools/check_release.sh`, which stops it unless the tag matches `android:versionName` in `app/AndroidManifest.xml` and `CHANGELOG.md` has a dated heading for that version, such as `## v0.1.0 - 2026-12-02`. It then signs the APK with the release key and creates a GitHub release. The release notes are the version's changelog section, plus the APK's SHA-256 checksum and its signing certificate (written by `tools/release_notes.sh`). A checksum file is attached next to the APK.
+
+Release builds need two repository secrets, set under Settings, Secrets and variables, Actions:
 
 - `SIGNING_KEYSTORE_B64`: the keystore file, base64-encoded
 - `SIGNING_STORE_PASSWORD`: its password
-- `SIGNING_KEY_ALIAS`: the key alias
 
-Without them, pushes still build with a throwaway key, but tag builds stop with an error.
+The key alias is a repository variable, `SIGNING_KEY_ALIAS`, under the Variables tab of the same page. It defaults to `openir`. It is not a secret: it names the signature file inside every APK. GitHub hides the value of every secret in the public build logs, so an alias stored as a secret would hide every "openir" in them.
+
+Only tag builds receive the release key. Without the secrets, tag builds stop with an error.

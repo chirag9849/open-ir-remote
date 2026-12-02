@@ -24,6 +24,7 @@ import android.widget.Toast;
 import org.json.JSONObject;
 
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
@@ -210,7 +211,8 @@ public class LinkService extends Service {
             int b = raw.indexOf("\"payload\":");
             int e = raw.indexOf(",\"signature\"", b);
             String got = msg.optJSONObject("signature") != null ? msg.getJSONObject("signature").optString("HMAC") : "";
-            if (b < 0 || e < 0 || !hmac(secret, raw.substring(b + 10, e)).equals(got)) {
+            if (b < 0 || e < 0 || !MessageDigest.isEqual(hmac(secret, raw.substring(b + 10, e)).getBytes(StandardCharsets.UTF_8),
+                    got.getBytes(StandardCharsets.UTF_8))) {
                 Log.w(TAG, "bad signature, ignoring");
                 reply(c, secret, payload, false, new JSONObject(), "Signature is invalid");
                 return;

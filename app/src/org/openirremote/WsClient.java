@@ -19,6 +19,9 @@ import javax.net.ssl.SSLSocketFactory;
 final class WsClient {
     interface Listener { void onText(String text); }
 
+    /** Largest message accepted, all its fragments together. */
+    static final int MAX_MESSAGE = 1 << 20;
+
     private final SecureRandom rnd = new SecureRandom();
     private Socket socket;
     private InputStream in;
@@ -106,7 +109,8 @@ final class WsClient {
             long len = h[1] & 0x7F;
             if (len == 126) { byte[] e = new byte[2]; readFully(e); len = ((e[0] & 0xFF) << 8) | (e[1] & 0xFF); }
             else if (len == 127) { byte[] e = new byte[8]; readFully(e); len = 0; for (byte x : e) len = (len << 8) | (x & 0xFF); }
-            if (len > 1 << 20) throw new IOException("frame too large");
+            // A length with the top bit set is not allowed (RFC 6455, 5.2); 1 MB is plenty for Sinric Pro.
+            if (len < 0 || len > MAX_MESSAGE || (op <= 1 && msg.size() + len > MAX_MESSAGE)) throw new IOException("message too large");
             byte[] mask = null;
             if (masked) { mask = new byte[4]; readFully(mask); }
             byte[] data = new byte[(int) len];

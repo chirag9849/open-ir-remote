@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds and signs OpenIRRemote.apk without Gradle or Android Studio.
-# Needs: ANDROID_HOME with platforms;android-35 and build-tools;35.0.1, and a JDK 17 on PATH.
+# Needs: ANDROID_HOME with platforms;android-35 and build-tools;35.0.1, and a JDK 17 or newer on PATH.
 # Signing: set KS_PATH, KS_PASS and KS_ALIAS to use your own keystore. If they are not set, the
 # script makes a throwaway key, which is fine for trying the app but cannot update a release install.
 # Output: $OUT (default build-out). The version comes from app/AndroidManifest.xml.
@@ -8,16 +8,20 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${OUT:-$ROOT/build-out}"
 if [ -z "${ANDROID_HOME:-}" ]; then
-  echo "Set ANDROID_HOME to your Android SDK folder first (see docs/BUILDING.md)." >&2
+  echo "Set ANDROID_HOME to your Android SDK folder first. See docs/BUILDING.md." >&2
   exit 1
 fi
 BT="$ANDROID_HOME/build-tools/35.0.1"
 AJ="$ANDROID_HOME/platforms/android-35/android.jar"
-for need in "$AJ" "$BT/lib/d8.jar" "$BT/aapt2" "$BT/zipalign" "$BT/apksigner"; do
-  if [ ! -e "$need" ]; then
-    echo "Missing $need. Install platforms;android-35 and build-tools;35.0.1 (see docs/BUILDING.md)." >&2
+for f in "$AJ" "$BT/lib/d8.jar" "$BT/aapt2" "$BT/zipalign" "$BT/apksigner"; do
+  if [ ! -e "$f" ]; then
+    echo "Cannot find $f." >&2
+    echo "Install platforms;android-35 and build-tools;35.0.1 into ANDROID_HOME. See docs/BUILDING.md." >&2
     exit 1
   fi
+done
+for t in javac jar java keytool; do
+  command -v "$t" >/dev/null || { echo "Cannot find $t. Install a JDK 17 or newer and put its bin folder on PATH." >&2; exit 1; }
 done
 mkdir -p "$OUT"
 W="$(mktemp -d)"

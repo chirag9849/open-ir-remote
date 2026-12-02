@@ -1,5 +1,7 @@
 # <img src="docs/images/icon.png" alt="" width="40" align="top"> Open IR Remote
 
+[![Build](https://github.com/chirag9849/open-ir-remote/actions/workflows/build.yml/badge.svg)](https://github.com/chirag9849/open-ir-remote/actions/workflows/build.yml)
+
 Open IR Remote turns an Android phone with an infrared (IR) blaster into a remote control for almost any device: a TV, projector, speaker, air conditioner or fan. You add your own devices and their buttons. You can then press them in the app, from a home-screen shortcut, or by voice through Google Home ("Hey Google, turn on the projector").
 
 An IR blaster is a small infrared light on the top edge of some phones. It sends the same invisible signals as a normal remote. Many Xiaomi, Redmi and Poco phones have one, as do some OnePlus, Honor, Huawei and Vivo models. The app needs Android 8 or newer, and it tells you if your phone has no IR blaster.
@@ -55,7 +57,7 @@ Android lists these permissions when you install the app. This is what each one 
 
 ## Contributing
 
-Bug reports, code files that work for your devices, and fixes are welcome. Open an issue or a pull request. In a bug report, please name your phone model, its Android version, the device you are controlling, and the code file or code you used.
+Bug reports, code files that work for your devices, and fixes are welcome. Open an issue or a pull request. In a bug report, please name your phone model, its Android version, the device you are controlling, and the code file or code you used. Report security problems privately, as [SECURITY.md](SECURITY.md) explains.
 
 The app is about 2,000 lines of plain Java with no outside libraries, and the APK is under 50 KB. [Building the app yourself](docs/BUILDING.md) shows how the code is laid out. The IR code tests run on any computer with Java: `bash tools/run_tests.sh`.
 

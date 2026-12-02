@@ -1,0 +1,18 @@
+# Security
+
+## Reporting a problem
+
+If you find a security problem, please report it privately: open the repository's **Security** tab and choose **Report a vulnerability**. Please do not open a public issue for it.
+
+Say what you found, the app version (on the Releases page, or in Android's app info), and the steps to see it.
+
+## What the app does with your data
+
+- Devices, buttons and settings are stored only on the phone, in the app's private storage. Android backup is switched off for the app.
+- The only network connection is the optional voice-control link to Sinric Pro (`ws.sinric.pro`, port 443, TLS with the certificate checked). It is made only while **Stay connected** is on.
+- The Sinric Pro App Secret is stored on the phone and never sent. The app uses it to check the signature on every command, and ignores commands that are not signed with it.
+- The app does not listen for network connections and has no analytics.
+
+## Supported versions
+
+Fixes go into the newest release. Please update before reporting.

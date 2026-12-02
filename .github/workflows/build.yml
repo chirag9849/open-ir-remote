@@ -12,47 +12,59 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      IS_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      # Actions are pinned to full commit IDs, so a moved tag cannot change what runs next to the signing key.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin
           java-version: '17'
       - name: Test the IR codes
         run: bash tools/run_tests.sh
-      - uses: android-actions/setup-android@v3
+      - name: Check the tag, version and changelog
+        if: env.IS_TAG == 'true'
+        run: bash tools/check_release.sh "$GITHUB_REF_NAME"
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
         with:
           packages: 'platforms;android-35 build-tools;35.0.1'
       - name: Build and sign
         env:
-          KS_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
-          RELEASE_KS_PASS: ${{ secrets.SIGNING_STORE_PASSWORD }}
-          RELEASE_KS_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-          IS_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
+          # The release key reaches tag builds only. Other builds sign with a throwaway key.
+          KS_B64: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.SIGNING_KEYSTORE_B64 || '' }}
+          RELEASE_KS_PASS: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.SIGNING_STORE_PASSWORD || '' }}
+          # The alias is not secret (it names the signature file inside every APK), so it is a
+          # repository variable: a secret would hide every "openir" in the public logs.
+          RELEASE_KS_ALIAS: ${{ vars.SIGNING_KEY_ALIAS || 'openir' }}
         run: |
-          if [ -n "$KS_B64" ]; then
+          if [ "$IS_TAG" = "true" ]; then
+            if [ -z "$KS_B64" ] || [ -z "$RELEASE_KS_PASS" ]; then
+              echo "Release builds need the SIGNING_* secrets (see docs/BUILDING.md)." >&2
+              exit 1
+            fi
             export KS_PATH="$RUNNER_TEMP/key.jks" KS_PASS="$RELEASE_KS_PASS" KS_ALIAS="$RELEASE_KS_ALIAS"
             trap 'rm -f "$KS_PATH"' EXIT
             printf '%s' "$KS_B64" | base64 -d > "$KS_PATH"
-          elif [ "$IS_TAG" = "true" ]; then
-            echo "Release builds need the SIGNING_* secrets (see docs/BUILDING.md)." >&2
-            exit 1
           fi
           OUT="$GITHUB_WORKSPACE/build-out" bash tools/build_apk.sh
-          # Facts for the release notes: the file's checksum and the signing certificate.
-          cd "$GITHUB_WORKSPACE/build-out"
-          sha256sum OpenIRRemote.apk | cut -d' ' -f1 > apk.sha256
-          "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify --print-certs OpenIRRemote.apk \
-            | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' > cert.sha256
       - name: Delete key file
         if: always()
         run: rm -f "$RUNNER_TEMP/key.jks"
-      - uses: actions/upload-artifact@v4
+      - name: Write the release notes and checksum
+        if: env.IS_TAG == 'true'
+        run: |
+          bash tools/release_notes.sh "$GITHUB_REF_NAME" build-out/OpenIRRemote.apk > build-out/release-notes.md
+          (cd build-out && sha256sum OpenIRRemote.apk > OpenIRRemote.apk.sha256)
+          cat build-out/release-notes.md
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: apk
           path: |
             build-out/*.apk
             build-out/*.sha256
+            build-out/release-notes.md
+          if-no-files-found: error
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -61,11 +73,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: CHANGELOG.md
-          sparse-checkout-cone-mode: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: apk
           path: apk
@@ -74,24 +82,6 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         run: |
-          {
-            echo "Download \`OpenIRRemote.apk\` below and open it on an Android 8 or newer phone with an IR blaster."
-            echo "The [setup guide](https://github.com/$GITHUB_REPOSITORY/blob/main/docs/SETUP.md) walks through the first device."
-            echo
-            echo "## What is in $TAG"
-            echo
-            # The CHANGELOG section for this tag: from its heading to the next "## " heading.
-            awk -v tag="$TAG" 'index($0, "## " tag " ") == 1 || $0 == "## " tag {on = 1; next} /^## / {on = 0} on' CHANGELOG.md
-            echo
-            echo "## Check the download"
-            echo
-            echo "- SHA-256 of OpenIRRemote.apk: \`$(cat apk/apk.sha256)\`"
-            echo "- Signing certificate SHA-256: \`$(cat apk/cert.sha256)\`"
-          } > notes.md
-          cat notes.md
-          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --notes-file notes.md
-          else
-            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "$TAG" --notes-file notes.md
-          fi
-          gh release upload "$TAG" apk/*.apk -R "$GITHUB_REPOSITORY" --clobber
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "$TAG" --notes-file apk/release-notes.md
+          gh release upload "$TAG" apk/OpenIRRemote.apk apk/OpenIRRemote.apk.sha256 -R "$GITHUB_REPOSITORY" --clobber
