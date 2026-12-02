@@ -71,7 +71,18 @@ public class LinkActivity extends Activity {
             try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(MainActivity.VOICE_GUIDE_URL))); }
             catch (Exception e) { Toast.makeText(this, MainActivity.VOICE_GUIDE_URL, Toast.LENGTH_LONG).show(); }
         });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
         tick();
+    }
+
+    @Override
+    protected void onPause() {
+        h.removeCallbacksAndMessages(null);
+        super.onPause();
     }
 
     private void askNotificationPermission() {
@@ -87,11 +98,5 @@ public class LinkActivity extends Activity {
         statusView.setText("Status: " + (Store.prefs(this).getBoolean("link", false) ? LinkService.status : "Off")
                 + "\nDevices with a Sinric Pro ID: " + withId + " of " + total);
         h.postDelayed(this::tick, 1000);
-    }
-
-    @Override
-    protected void onDestroy() {
-        h.removeCallbacksAndMessages(null);
-        super.onDestroy();
     }
 }

@@ -7,5 +7,6 @@ trap 'rm -rf "$W"' EXIT
 javac -encoding UTF-8 --release 11 -d "$W" \
   "$ROOT/app/src/org/openirremote/Code.java" \
   "$ROOT/app/src/org/openirremote/FlipperFile.java" \
+  "$ROOT/app/src/org/openirremote/PowerNames.java" \
   "$ROOT/tests/CodeTest.java"
 java -cp "$W" CodeTest

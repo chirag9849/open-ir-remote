@@ -1,5 +1,6 @@
 import org.openirremote.Code;
 import org.openirremote.FlipperFile;
+import org.openirremote.PowerNames;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -143,12 +144,66 @@ public class CodeTest {
                 }
             }
         });
+        test("Odd typed input gives a plain message, never a crash (the dialog only catches IllegalArgumentException)", () -> {
+            for (String s : new String[]{",", ",,", " , ", ",\n,", "\u00a0,", ":", "name: Power"}) {
+                try { Code.parse(s); throw new AssertionError("accepted: " + s); }
+                catch (IllegalArgumentException e) { if (e.getMessage() == null || e.getMessage().isEmpty()) throw new AssertionError("no message for: " + s); }
+            }
+        });
+        test("Codes pasted from web pages: no-break spaces, a leading comma, a colon after the protocol", () -> {
+            eq("NEC 0x04 0x08", Code.parse("NEC\u00a00x04\u00a00x08").toText(), "no-break spaces");
+            eq("NEC 0x04 0x08", Code.parse(", NEC 0x04 0x08").toText(), "leading comma");
+            eq("NEC 0x04 0x08", Code.parse("NEC: 0x04 0x08").toText(), "colon");
+        });
+        test("Every code that is accepted reads back from the text the app stores", () -> {
+            for (String s : new String[]{"RAW 38000 9000 4500 560", "RAW 38000 9000 4500 560 560", "0000 006D 0002 0000 0156 00AB 0015 0040",
+                    "type: raw\nfrequency: 38000\ndata: 9000 4500 560 1690", "NEC 0x04 0x08", "RC5X 5 65"}) {
+                String stored = Code.parse(s).toText();
+                eq(stored, Code.parse(stored).toText(), s);
+            }
+            // A mark and a space only (seen in a real Flipper-IRDB file) used to be saved as one time that
+            // could not be read back, so every press failed. It must be refused when it is added instead.
+            for (String s : new String[]{"RAW 38000 9000 4500", "type: raw\nfrequency: 38000\ndata: 264 792", "0000 006D 0001 0000 0156 00AB"}) {
+                try { Code.parse(s); throw new AssertionError("accepted: " + s); }
+                catch (IllegalArgumentException e) { if (!e.getMessage().contains("three")) throw new AssertionError("unclear message: " + e.getMessage()); }
+            }
+        });
+        test("Huge raw numbers are refused, not wrapped round into valid ones", () -> {
+            StringBuilder longCode = new StringBuilder("RAW 38000");
+            for (int i = 0; i < 2148; i++) longCode.append(" 1000000"); // 35 minutes: the int total used to overflow
+            for (String s : new String[]{longCode.toString(), "RAW 38000 9000 4294968296 560", "RAW 4295005296 9000 4500 560",
+                    "type: raw\nfrequency: 38000\ndata: 9000 4294968296 560", "0000 006D -001 0002 0156 00AB"}) {
+                try { Code c = Code.parse(s); throw new AssertionError("accepted as " + c.toText().substring(0, Math.min(40, c.toText().length())) + ": " + s.substring(0, Math.min(40, s.length()))); }
+                catch (IllegalArgumentException e) { if (e.getMessage() == null) throw new AssertionError("no message"); }
+            }
+        });
+        test("Flipper file saved with a byte-order mark and no header still reads its first button", () -> {
+            List<FlipperFile.Entry> e = FlipperFile.read("\uFEFFname: Power\ntype: parsed\nprotocol: NEC\naddress: 04 00 00 00\ncommand: 08 00 00 00\n");
+            eq(1, e.size(), "entries");
+            eq("Power", e.get(0).name, "name");
+        });
+        test("Power button guess: toggles, separate On and Off, and never an Off button for On", () -> {
+            eq("Power,null", guess("Power", "Vol_up"), "Power");
+            eq("Power_on,Power_off", guess("Power_off", "Power_on"), "pair");
+            eq("On,Off", guess("Off", "On"), "On and Off");
+            eq("On_off,null", guess("Speed", "On_off"), "On_off");
+            eq("ON/OFF,null", guess("ON/OFF"), "ON/OFF");
+            eq("Standby,null", guess("Standby", "Mute"), "Standby");
+            eq("null,null", guess("Power_off", "Speed_Low"), "off only (Elmark fan file)");
+            eq("null,null", guess("Off", "Cool_hi"), "AC off only");
+            eq("null,null", guess("Timer_on", "Auto_off"), "not power buttons");
+        });
 
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
 
     // ------------------------------------------------------------ helpers
+
+    static String guess(String... names) {
+        String[] g = PowerNames.guess(java.util.Arrays.asList(names));
+        return g[0] + "," + g[1];
+    }
 
     interface Body { void run(); }
 

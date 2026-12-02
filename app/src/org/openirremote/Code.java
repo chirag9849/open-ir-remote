@@ -46,8 +46,10 @@ public final class Code {
 
     public static Code raw(int frequency, int[] timings) {
         if (frequency < 10000 || frequency > 100000) throw new IllegalArgumentException("Frequency must be 10000 to 100000 Hz");
-        if (timings.length < 2) throw new IllegalArgumentException("Raw code needs at least one mark and one space");
-        int total = 0;
+        // Three or more, so the code still has a mark, a space and a mark after a trailing space is dropped,
+        // and toText() always gives text that parse() reads back.
+        if (timings.length < 3) throw new IllegalArgumentException("Raw code needs at least three times: a mark, a space and a mark");
+        long total = 0;
         for (int t : timings) {
             if (t <= 0 || t > 1000000) throw new IllegalArgumentException("Raw times must be 1 to 1000000 microseconds");
             total += t;
@@ -176,13 +178,19 @@ public final class Code {
     public static Code parse(String text) {
         String s = text == null ? "" : text.trim();
         if (s.isEmpty()) throw new IllegalArgumentException("The code is empty");
-        if (s.contains(":")) return fromFlipperFields(FlipperFile.fields(s));
-        String[] w = s.split("[\\s,]+");
+        if (s.contains(":")) {
+            java.util.Map<String, String> f = FlipperFile.fields(s);
+            if (f.containsKey("type") || f.containsKey("protocol") || f.containsKey("frequency") || f.containsKey("data"))
+                return fromFlipperFields(f);
+            s = s.replace(':', ' '); // "NEC: 0x04 0x08" is not a Flipper block: read the colon as a space
+        }
+        // Commas and any kind of space (also the no-break space that web pages add) separate the words.
+        String[] w = s.replaceFirst("^[\\s\\p{Z},]+", "").split("[\\s\\p{Z},]+");
         if (w[0].equalsIgnoreCase("RAW")) {
-            if (w.length < 4) throw new IllegalArgumentException("RAW needs a frequency and at least two times");
+            if (w.length < 5) throw new IllegalArgumentException("RAW needs a frequency and at least three times");
             int[] t = new int[w.length - 2];
-            for (int i = 2; i < w.length; i++) t[i - 2] = (int) number(w[i], false);
-            return raw((int) number(w[1], false), t);
+            for (int i = 2; i < w.length; i++) t[i - 2] = smallNumber(w[i]);
+            return raw(smallNumber(w[1]), t);
         }
         if (w[0].equals("0000") && w.length >= 6) return pronto(w);
         if (canonicalProtocol(w[0]) != null) {
@@ -206,11 +214,19 @@ public final class Code {
         }
     }
 
+    /** A decimal or 0x-hex number that fits in an int, so a huge value cannot wrap round into a valid one. */
+    static int smallNumber(String w) {
+        long v = number(w, false);
+        if (v < Integer.MIN_VALUE || v > Integer.MAX_VALUE) throw new IllegalArgumentException("Number too large: " + w);
+        return (int) v;
+    }
+
     /** Pronto hex (learned format 0000 only). */
     static Code pronto(String[] w) {
         int[] v = new int[w.length];
         for (int i = 0; i < w.length; i++) {
-            try { v[i] = Integer.parseInt(w[i], 16); } catch (NumberFormatException e) { throw new IllegalArgumentException("Pronto words must be 4-digit hex: " + w[i]); }
+            if (!w[i].matches("[0-9A-Fa-f]{4}")) throw new IllegalArgumentException("Pronto words must be 4-digit hex: " + w[i]);
+            v[i] = Integer.parseInt(w[i], 16);
         }
         if (v[1] == 0) throw new IllegalArgumentException("Pronto frequency word is 0");
         int n1 = v[2], n2 = v[3];
@@ -239,8 +255,8 @@ public final class Code {
             if (fr == null || d == null) throw new IllegalArgumentException("Flipper raw block needs frequency: and data: lines");
             String[] w = d.trim().split("\\s+");
             int[] t = new int[w.length];
-            for (int i = 0; i < w.length; i++) t[i] = (int) number(w[i], false);
-            return raw((int) number(fr, false), t);
+            for (int i = 0; i < w.length; i++) t[i] = smallNumber(w[i]);
+            return raw(smallNumber(fr), t);
         }
         throw new IllegalArgumentException("Unknown Flipper signal type: " + type);
     }

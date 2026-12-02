@@ -36,6 +36,7 @@ public final class FlipperFile {
     public static List<Entry> read(String text) {
         List<Entry> out = new ArrayList<>();
         StringBuilder block = new StringBuilder();
+        if (text.startsWith("\uFEFF")) text = text.substring(1); // byte-order mark from some Windows editors
         for (String line : (text + "\n#").split("\\r?\\n")) {
             String t = line.trim();
             boolean startsNew = t.toLowerCase(java.util.Locale.ROOT).startsWith("name:");

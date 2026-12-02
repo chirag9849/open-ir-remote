@@ -34,15 +34,8 @@ final class Device {
     /** Picks a sensible power button when none is chosen yet (a button called "Power", "On" or similar). */
     void guessPowerButtons() {
         if (!onButton.isEmpty()) return;
-        String on = null, off = null, power = null;
-        for (String n : buttons.keySet()) {
-            String k = n.toLowerCase(java.util.Locale.ROOT).replace('_', ' ').trim();
-            if (power == null && (k.equals("power") || k.startsWith("power ") || k.equals("pwr"))) power = n;
-            if (on == null && (k.equals("on") || k.equals("power on"))) on = n;
-            if (off == null && (k.equals("off") || k.equals("power off"))) off = n;
-        }
-        if (on != null) { onButton = on; offButton = off != null ? off : ""; }
-        else if (power != null) { onButton = power; offButton = ""; }
+        String[] g = PowerNames.guess(buttons.keySet());
+        if (g[0] != null) { onButton = g[0]; offButton = g[1] != null ? g[1] : ""; }
     }
 
     /** Adds a button, renaming it "Name 2", "Name 3" ... if the name is taken. Returns the name used. */

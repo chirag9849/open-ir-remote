@@ -120,7 +120,13 @@ public class DeviceActivity extends Activity {
         d.gapMs = Ui.number(gap, 0, 5000, 100);
         Store.save(this, d);
         // The voice link sends its list of device IDs when it connects, so reconnect after a change.
-        if (!d.sinricId.equals(oldSinric == null ? "" : oldSinric)) LinkService.restartIfOn(this);
+        if (!d.sinricId.equals(oldSinric == null ? "" : oldSinric)) {
+            for (Device o : Store.devices(this))
+                if (!o.id.equals(d.id) && !d.sinricId.isEmpty() && o.sinricId.equals(d.sinricId))
+                    Toast.makeText(this, o.name + " already uses this Sinric Pro device ID. Voice commands reach only one "
+                            + "device per ID, so give each device its own.", Toast.LENGTH_LONG).show();
+            LinkService.restartIfOn(this);
+        }
     }
 
     /**
@@ -195,7 +201,7 @@ public class DeviceActivity extends Activity {
 
     private Code parseOrWarn(String text) {
         try { return Code.parse(text); }
-        catch (IllegalArgumentException e) {
+        catch (RuntimeException e) {
             new AlertDialog.Builder(this).setTitle("Cannot read this code").setMessage(e.getMessage()).setPositiveButton("OK", null).show();
             return null;
         }
@@ -212,7 +218,7 @@ public class DeviceActivity extends Activity {
         if (d.buttons.isEmpty()) { Toast.makeText(this, "No buttons to share yet", Toast.LENGTH_SHORT).show(); return; }
         Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                 .setType("application/octet-stream")
-                .putExtra(Intent.EXTRA_TITLE, d.name.replaceAll("[^A-Za-z0-9._-]+", "_") + ".ir");
+                .putExtra(Intent.EXTRA_TITLE, d.name.replaceAll("[^\\p{L}\\p{M}\\p{N}._-]+", "_") + ".ir"); // keeps letters in any language
         try { startActivityForResult(i, SAVE_IR_FILE); }
         catch (Exception e) { Toast.makeText(this, "No file picker on this phone", Toast.LENGTH_LONG).show(); }
     }

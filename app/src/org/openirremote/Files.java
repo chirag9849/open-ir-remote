@@ -19,7 +19,7 @@ final class Files {
 
     static String displayName(Context c, Uri uri) {
         try (Cursor cur = c.getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
-            if (cur != null && cur.moveToFirst()) return cur.getString(0);
+            if (cur != null && cur.moveToFirst() && cur.getString(0) != null) return cur.getString(0);
         } catch (Exception ignored) {}
         String p = uri.getLastPathSegment();
         return p == null ? "" : p.substring(p.lastIndexOf('/') + 1);

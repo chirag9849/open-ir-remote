@@ -7,8 +7,18 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${OUT:-$ROOT/build-out}"
+if [ -z "${ANDROID_HOME:-}" ]; then
+  echo "Set ANDROID_HOME to your Android SDK folder first (see docs/BUILDING.md)." >&2
+  exit 1
+fi
 BT="$ANDROID_HOME/build-tools/35.0.1"
 AJ="$ANDROID_HOME/platforms/android-35/android.jar"
+for need in "$AJ" "$BT/lib/d8.jar" "$BT/aapt2" "$BT/zipalign" "$BT/apksigner"; do
+  if [ ! -e "$need" ]; then
+    echo "Missing $need. Install platforms;android-35 and build-tools;35.0.1 (see docs/BUILDING.md)." >&2
+    exit 1
+  fi
+done
 mkdir -p "$OUT"
 W="$(mktemp -d)"
 trap 'rm -rf "$W"' EXIT
@@ -23,8 +33,10 @@ fi
 export KS_PASS
 
 mkdir -p "$W/obj" "$W/dex"
-find "$ROOT/app/src" -name '*.java' > "$W/src.txt"
-javac -encoding UTF-8 --release 11 -classpath "$AJ" -d "$W/obj" @"$W/src.txt"
+# An array, not a javac @file, so a checkout path with spaces in it still works.
+SRC=()
+while IFS= read -r -d '' f; do SRC+=("$f"); done < <(find "$ROOT/app/src" -name '*.java' -print0)
+javac -encoding UTF-8 --release 11 -classpath "$AJ" -d "$W/obj" "${SRC[@]}"
 (cd "$W/obj" && jar cf "$W/classes.jar" .)
 java -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 --release --min-api 26 --lib "$AJ" --output "$W/dex" "$W/classes.jar"
 "$BT/aapt2" compile --dir "$ROOT/app/res" -o "$W/res.zip"

@@ -101,6 +101,7 @@ public class LinkService extends Service {
         String action = intent != null ? intent.getAction() : null;
         if (ACTION_RESTART.equals(action)) {
             WsClient w = ws; if (w != null) w.close();
+            Thread t = worker; if (t != null) t.interrupt(); // ends a "Not set up" or reconnect wait at once
         }
         if (ACTION_FIRE.equals(action)) {
             Device d = Store.device(this, intent.getStringExtra("device"));
