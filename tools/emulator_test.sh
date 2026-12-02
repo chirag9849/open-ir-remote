@@ -548,6 +548,12 @@ f_voice() {
   done
   shot voice-after-60s
   [ "$(app_pid)" = "$pid0" ] || fail "the app process changed or died during the 60 seconds"
+  # Saving the keys again restarts the link while it is up. Before the fix this closed the socket on
+  # the main thread and the app crashed (NetworkOnMainThreadException).
+  scroll_tap "Save keys" || fail "no Save keys button the second time"
+  sleep 5
+  [ "$(app_pid)" = "$pid0" ] || fail "the app process died after saving the keys while connected"
+  in_front || fail "the voice control page is not in front after saving the keys again"
   in_front || fail "the voice control page is not in front after 60 seconds"
   log "voice link status lines in logcat:"; grep -E "OpenIR.*status:|connection ended" "$OUT/logcat.txt" | tail -n 20
   grep -qE "OpenIR.*status: Connecting" "$OUT/logcat.txt" || fail "the link never tried to connect"
@@ -595,7 +601,7 @@ f_restart() {
   [ "$(ui attr "$CUR" "Stay connected.*" checked)" = "true" ] || fail "Stay connected is off after a force stop"
   local key; key="$(ui attr "$CUR" "$SINRIC_KEY" text)"
   [ "$key" = "$SINRIC_KEY" ] || fail "the App Key is not kept after a force stop"
-  ui has "$CUR" "Devices with a Sinric Pro ID: 1 of 4" || fail "the device ID count is wrong after a force stop"
+  ui has "$CUR" ".*Devices with a Sinric Pro ID: 1 of 4.*" || fail "the device ID count is wrong after a force stop"
   return $((1 - FLOW_OK))
 }
 

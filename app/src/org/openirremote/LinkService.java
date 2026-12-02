@@ -96,7 +96,7 @@ public class LinkService extends Service {
         else startForeground(1, notif(status));
         String action = intent != null ? intent.getAction() : null;
         if (ACTION_RESTART.equals(action)) {
-            WsClient w = ws; if (w != null) w.close();
+            closeLater(ws);
             Thread t = worker; if (t != null) t.interrupt(); // ends a "Not set up" or reconnect wait at once
         }
         if (ACTION_FIRE.equals(action)) {
@@ -119,12 +119,21 @@ public class LinkService extends Service {
         return START_STICKY;
     }
 
+    /**
+     * Closes the voice link's socket on its own thread. Closing a TLS socket sends a closing message,
+     * which is network use, and Android stops the app for network use on the main thread
+     * (NetworkOnMainThreadException). Found on the emulator: deleting a device while connected crashed.
+     */
+    private static void closeLater(WsClient w) {
+        if (w != null) new Thread(w::close, "sinric-close").start();
+    }
+
     private void registerNetwork() {
         ConnectivityManager cm = getSystemService(ConnectivityManager.class);
         netCb = new ConnectivityManager.NetworkCallback() {
             @Override public void onAvailable(Network n) {
                 // A new network: drop a dead socket so the loop reconnects at once.
-                WsClient w = ws; if (w != null && !status.startsWith("Connected")) w.close();
+                if (!status.startsWith("Connected")) closeLater(ws);
                 if (worker != null) worker.interrupt();
             }
         };
@@ -283,7 +292,7 @@ public class LinkService extends Service {
     @Override
     public void onDestroy() {
         running = false;
-        WsClient w = ws; if (w != null) w.close();
+        closeLater(ws);
         if (worker != null) worker.interrupt();
         try { getSystemService(ConnectivityManager.class).unregisterNetworkCallback(netCb); } catch (Exception ignored) {}
         irExec.shutdown();
