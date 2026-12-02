@@ -17,6 +17,8 @@ jobs:
     steps:
       # Actions are pinned to full commit IDs, so a moved tag cannot change what runs next to the signing key.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0 # the release check reads the previous tag's versionCode
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin
