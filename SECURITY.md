@@ -13,6 +13,8 @@ Say what you found, the app version (on the Releases page, or in Android's app i
 - The Sinric Pro App Secret is stored on the phone and never sent. The app uses it to check the signature on every command, and ignores commands that are not signed with it.
 - The app does not listen for network connections and has no analytics.
 
+The README's [Privacy and permissions](README.md#privacy-and-permissions) section explains each Android permission the app asks for.
+
 ## Supported versions
 
 Fixes go into the newest release. Please update before reporting.
