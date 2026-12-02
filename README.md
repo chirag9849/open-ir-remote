@@ -59,7 +59,7 @@ Android lists these permissions when you install the app. This is what each one 
 
 Bug reports, code files that work for your devices, and fixes are welcome. Open an issue or a pull request. In a bug report, please name your phone model, its Android version, the device you are controlling, and the code file or code you used. Report security problems privately, as [SECURITY.md](SECURITY.md) explains.
 
-The app is about 2,000 lines of plain Java with no outside libraries, and the APK is under 50 KB. [Building the app yourself](docs/BUILDING.md) shows how the code is laid out. The IR code tests run on any computer with Java: `bash tools/run_tests.sh`.
+The app is under 2,000 lines of plain Java with no outside libraries, and the APK is under 50 KB. [Building the app yourself](docs/BUILDING.md) shows how the code is laid out. The IR code tests run on any computer with Java: `bash tools/run_tests.sh`.
 
 ## License
 
