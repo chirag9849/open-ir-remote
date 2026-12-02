@@ -36,6 +36,9 @@ public class DeviceActivity extends Activity {
         d = Store.device(this, getIntent().getStringExtra("device"));
         if (d == null) { finish(); return; }
         build();
+        String report = getIntent().getStringExtra("report");
+        if (b == null && report != null)
+            new AlertDialog.Builder(this).setTitle("Imported").setMessage(report).setPositiveButton("OK", null).show();
     }
 
     private void build() {
@@ -119,9 +122,15 @@ public class DeviceActivity extends Activity {
         if (!d.sinricId.equals(oldSinric == null ? "" : oldSinric)) LinkService.restartIfOn(this);
     }
 
-    /** Saves the form, then redraws the screen (after buttons change). */
-    private void refresh() {
+    /**
+     * Changes the buttons. The form is read into the device first, so the change (and the power-button
+     * guess after it) is not overwritten by the old menu choices; then the screen is redrawn.
+     */
+    private void changeButtons(Runnable change) {
         save();
+        change.run();
+        d.guessPowerButtons();
+        Store.save(this, d);
         build();
     }
 
@@ -154,7 +163,7 @@ public class DeviceActivity extends Activity {
                 .setView(l)
                 .setPositiveButton("Save", null)
                 .setNeutralButton("Test", null);
-        if (old != null) ab.setNegativeButton("Delete", (x, y) -> { d.removeButton(old); refresh(); });
+        if (old != null) ab.setNegativeButton("Delete", (x, y) -> changeButtons(() -> d.removeButton(old)));
         else ab.setNegativeButton("Cancel", null);
         AlertDialog dlg = ab.create();
         dlg.setOnShowListener(x -> {
@@ -172,15 +181,12 @@ public class DeviceActivity extends Activity {
                 if (c == null) return;
                 String n = bn.getText().toString().trim();
                 if (n.isEmpty()) { Toast.makeText(this, "Give the button a name", Toast.LENGTH_SHORT).show(); return; }
-                if (old == null) {
-                    d.addButton(n, c.toText());
-                } else {
-                    if (!n.equals(old) && d.buttons.containsKey(n)) { Toast.makeText(this, "There is already a button called " + n, Toast.LENGTH_SHORT).show(); return; }
-                    d.renameButton(old, n, c.toText());
-                }
-                d.guessPowerButtons();
+                if (old != null && !n.equals(old) && d.buttons.containsKey(n)) { Toast.makeText(this, "There is already a button called " + n, Toast.LENGTH_SHORT).show(); return; }
                 dlg.dismiss();
-                refresh();
+                changeButtons(() -> {
+                    if (old == null) d.addButton(n, c.toText());
+                    else d.renameButton(old, n, c.toText());
+                });
             });
         });
         dlg.show();

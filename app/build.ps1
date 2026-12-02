@@ -5,13 +5,19 @@
 # KS_ALIAS environment variables.
 param([switch]$NoInstall, [string]$out = "$PSScriptRoot\..\build-out\OpenIRRemote.apk")
 $ErrorActionPreference = 'Stop'
-$t = "$env:LOCALAPPDATA\AndroidTools"
-$jdk = (Get-ChildItem $t -Recurse -Filter javac.exe | Select-Object -First 1).DirectoryName
-$d8 = (Get-ChildItem $t -Recurse -Filter d8.jar | Select-Object -First 1).FullName
-$aapt2 = (Get-ChildItem $t -Recurse -Filter aapt2.exe | Select-Object -First 1).FullName
-$zip = (Get-ChildItem $t -Recurse -Filter zipalign.exe | Select-Object -First 1).FullName
-$signer = (Get-ChildItem $t -Recurse -Filter apksigner.jar | Select-Object -First 1).FullName
-$aj = (Get-ChildItem $t -Recurse -Filter android.jar | Where-Object { $_.FullName -match "android-35" } | Select-Object -First 1).FullName
+# Tools are looked for under ANDROID_HOME and JAVA_HOME if set, and under %LOCALAPPDATA%\AndroidTools.
+$roots = @($env:ANDROID_HOME, $env:JAVA_HOME, "$env:LOCALAPPDATA\AndroidTools") | Where-Object { $_ -and (Test-Path $_) }
+function Find($filter, $match = '.') {
+  $f = Get-ChildItem $roots -Recurse -Filter $filter -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match $match } | Select-Object -First 1
+  if (-not $f) { throw "Cannot find $filter. See docs/BUILDING.md" }
+  $f.FullName
+}
+$jdk = Split-Path (Find javac.exe)
+$d8 = Find d8.jar
+$aapt2 = Find aapt2.exe
+$zip = Find zipalign.exe
+$signer = Find apksigner.jar
+$aj = Find android.jar 'android-35'
 $d = $PSScriptRoot
 if (Test-Path "$d\..\signing.local.ps1") { . "$d\..\signing.local.ps1" }
 if (-not $env:KS_PATH -or -not $env:KS_PASS -or -not $env:KS_ALIAS) { throw 'Signing not set up: copy signing.example.ps1 to signing.local.ps1 and fill it in' }
@@ -31,7 +37,7 @@ try {
   & "$jdk\java.exe" -jar $signer sign --ks $env:KS_PATH --ks-pass env:KS_PASS --ks-key-alias $env:KS_ALIAS --out $out "$w\aligned.apk"; if ($LASTEXITCODE) { throw 'sign' }
   Remove-Item "$out.idsig" -ErrorAction SilentlyContinue
   Write-Host "Built $out"
-  if (-not $NoInstall) { & "$t\platform-tools\adb.exe" install -r $out }
+  if (-not $NoInstall) { & (Find adb.exe) install -r $out }
 } finally {
   Remove-Item $w -Recurse -Force -ErrorAction SilentlyContinue
 }

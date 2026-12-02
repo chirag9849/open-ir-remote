@@ -79,7 +79,7 @@ public class LinkService extends Service {
     private Notification notif(String text) {
         PendingIntent pi = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Builder(this, CH)
-                .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+                .setSmallIcon(android.R.drawable.ic_menu_send)
                 .setContentTitle("Open IR Remote")
                 .setContentText(text)
                 .setContentIntent(pi)

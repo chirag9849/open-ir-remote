@@ -123,8 +123,7 @@ public class MainActivity extends Activity {
         }
         d.guessPowerButtons();
         Store.save(this, d);
-        Toast.makeText(this, report, Toast.LENGTH_LONG).show();
-        openDevice(d.id);
+        startActivity(new Intent(this, DeviceActivity.class).putExtra("device", d.id).putExtra("report", report));
     }
 
     private void tick() {
