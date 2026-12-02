@@ -82,6 +82,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         run: |
+          # A published APK is never replaced. Two builds of the same commit differ byte for byte, so a
+          # re-run would swap the file under a checksum that people may already have checked.
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null \
+              | grep -qx 'OpenIRRemote.apk'; then
+            echo "Release $TAG already has OpenIRRemote.apk, so nothing was changed. Release a new version instead." >&2
+            exit 1
+          fi
           gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
             || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "$TAG" --notes-file apk/release-notes.md
-          gh release upload "$TAG" apk/OpenIRRemote.apk apk/OpenIRRemote.apk.sha256 -R "$GITHUB_REPOSITORY" --clobber
+          gh release upload "$TAG" apk/OpenIRRemote.apk apk/OpenIRRemote.apk.sha256 -R "$GITHUB_REPOSITORY"
