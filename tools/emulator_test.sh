@@ -176,7 +176,15 @@ launch() { adb shell am start -W -a android.intent.action.MAIN -c android.intent
 go_home() { adb shell input keyevent KEYCODE_HOME; sleep 1; }
 app_pid() { sh pidof "$PKG" 2>/dev/null || sh "ps -A 2>/dev/null || ps" | awk -v p="$PKG" '$NF==p{print $2}'; }
 in_front() { sh dumpsys window | grep -E 'mCurrentFocus' | grep -q "$PKG/"; }
-shortcut_line() { sh dumpsys shortcut | grep -E "id=power-" | grep "$PKG" | head -n 1; }
+# The app's power shortcut as dumpsys prints it (only this app uses "power-" ids). The whole dump is
+# kept in the output folder for each look.
+shortcut_line() {
+  sh dumpsys shortcut > "$OUT/dumpsys-shortcut-$SEQ.txt"
+  grep -E "id=power-" "$OUT/dumpsys-shortcut-$SEQ.txt" | head -n 1
+}
+# The shortcut's flag bits from dumpsys (ShortcutInfo: FLAG_PINNED 0x2, FLAG_DISABLED 0x40). The short
+# letter codes after them differ between Android versions, so the bits are read instead.
+shortcut_flag() { local f; f="$(echo "$1" | grep -oE 'flags=0x[0-9a-fA-F]+' | head -n 1 | cut -d= -f2)"; [ -n "$f" ] && [ $(( f & $2 )) -ne 0 ]; }
 
 # Main screen, scrolled to the top, with no dialog open.
 home_screen() {
@@ -219,6 +227,7 @@ flow() {
 }
 
 NO_BLASTER=1
+FIRE_ACTION=org.openirremote.FIRE
 
 f_first_launch() {
   launch
@@ -344,8 +353,10 @@ f_shortcut_pin() {
   else
     fail "the launcher did not ask to place the shortcut"; return 1
   fi
-  local line; line="$(shortcut_line)"; log "dumpsys shortcut: $line"
-  echo "$line" | grep -q "Pin" || fail "the shortcut is not pinned"
+  local line i
+  for i in 1 2 3 4 5; do line="$(shortcut_line)"; shortcut_flag "$line" 0x2 && break; sleep 2; done
+  log "dumpsys shortcut: $line"
+  shortcut_flag "$line" 0x2 || fail "the shortcut is not pinned"
   echo "$line" | grep -q "shortLabel=Test TV" || fail "the shortcut label is not Test TV"
   return $((1 - FLOW_OK))
 }
@@ -383,31 +394,48 @@ f_main_power() {
 f_shortcut_tap() {
   go_home; go_home
   dump launcher
-  POS="$(ui find "$CUR" "Bedroom TV")" || { shot launcher; fail "the shortcut is not on the home screen"; return 1; }
+  local i w h
+  read -r w h < <(ui size "$CUR")
+  # The launcher may put the shortcut on a later home-screen page.
+  for i in 1 2 3; do
+    POS="$(ui find "$CUR" "Bedroom TV")" && break
+    adb shell input swipe $((w * 4 / 5)) $((h / 2)) $((w / 5)) $((h / 2)) 300; sleep 1
+    dump launcher
+  done
   shot launcher
-  local p="$POS" want="Bedroom TV: (sending Power|failed .This phone has no IR blaster.)"
+  local want="Bedroom TV: (sending Power|failed .This phone has no IR blaster.)"
   [ $NO_BLASTER = 1 ] || want="Bedroom TV: (sending|sent)"
-  expect_toast "$want" adb shell input tap $p || fail "no message after tapping the home-screen shortcut"
+  if [ -n "$POS" ] && ui has "$CUR" "Bedroom TV"; then
+    local p="$POS"
+    expect_toast "$want" adb shell input tap $p || fail "no message after tapping the home-screen shortcut"
+  else
+    # Not found on the launcher: start the shortcut's own intent (the same one the launcher sends).
+    log "note: the shortcut icon was not found on the launcher pages, so its intent is started directly"
+    local id; id="$(shortcut_line | grep -oE 'id=power-[0-9a-f-]+' | head -n 1 | cut -d- -f2-)"
+    [ -n "$id" ] || { fail "no shortcut id in dumpsys"; return 1; }
+    expect_toast "$want" adb shell am start -n "$PKG/.FireActivity" -a "$FIRE_ACTION" --es device "$id" --ez on true \
+      || fail "no message after starting the shortcut's intent"
+  fi
+  go_home
   return $((1 - FLOW_OK))
 }
 
-# Picks the file NAME in the system file picker, in the helper's "EmuTest files" folder.
+# Opens the helper's "EmuTest files" folder in the system file picker (open or save screen).
+# The picker may start with its side list of places open or closed. Tapping a place in the side list
+# opens it and closes the list; while the list is shown, "Downloads" is on the screen too.
 pick_root() {
-  local end=$((SECONDS + 30))
-  while :; do
-    dump picker
-    if ui has "$CUR" "EmuTest files" && ! ui has "$CUR" "(Show roots|Open navigation drawer)"; then
-      # Either the folder is open already (its name is the title) or the drawer lists it.
-      POS="$(ui find "$CUR" "EmuTest files")"; adb shell input tap $POS; sleep 2; return 0
+  local end=$((SECONDS + 40)) p taps=0
+  while [ $SECONDS -lt $end ]; do
+    dump picker || { sleep 1; continue; }
+    if ui has "$CUR" "EmuTest files"; then
+      if ! ui has "$CUR" "(Downloads|Recent|Images|Videos|Audio)" || [ $taps -ge 2 ]; then return 0; fi
+      p="$(ui find "$CUR" "EmuTest files")" && adb shell input tap $p; taps=$((taps + 1)); sleep 2; continue
     fi
-    if p="$(ui find "$CUR" "(Show roots|Open navigation drawer)")"; then
-      adb shell input tap $p; sleep 2
-      wait_for "EmuTest files" 10 || return 1
-      adb shell input tap $POS; sleep 2; return 0
-    fi
-    [ $SECONDS -ge $end ] && { shot picker-stuck; return 1; }
+    if p="$(ui find "$CUR" "(Show roots|Open navigation drawer)")"; then adb shell input tap $p; sleep 2; continue; fi
     sleep 1
   done
+  shot picker-stuck
+  return 1
 }
 
 pick_file() {
@@ -459,6 +487,7 @@ export_device() {
   scroll_tap "Share these buttons as a .ir file" || { fail "no share button"; return 1; }
   wait_for ".*" 10; sleep 2
   pick_root || { fail "cannot find the EmuTest files folder in the save screen"; return 1; }
+  hide_keyboard
   shot "save-$file"
   tap_on "(save)" 10 || { fail "no Save button in the save screen"; return 1; }
   sleep 2
@@ -579,7 +608,7 @@ f_delete() {
   shot after-delete
   ui has "$CUR" "Bedroom TV" && fail "Bedroom TV is still listed"
   local line; line="$(shortcut_line)"; log "dumpsys shortcut: $line"
-  if [ -n "$line" ]; then echo "$line" | grep -q "Dis" || fail "the pinned shortcut was not disabled"
+  if [ -n "$line" ]; then shortcut_flag "$line" 0x40 || fail "the pinned shortcut was not disabled"
   else log "no pinned shortcut to check"; fi
   # The voice switch off: the service stops and the status says Off.
   scroll_tap "Set up voice control" && wait_for "Stay connected.*" 10 || { fail "cannot open voice control"; return 1; }

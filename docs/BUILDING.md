@@ -16,11 +16,11 @@ All code is in `app/src/org/openirremote/`. There are no outside libraries.
 | `Device.java`, `Store.java` | One device and its buttons, and saving the device list on the phone. |
 | `PowerNames.java` | Picks the On and Off buttons from a new device's button names. Plain Java, so it is tested too. |
 | `MainActivity.java`, `DeviceActivity.java`, `LinkActivity.java` | The three screens: the home screen, one device's page, and voice control. `Ui.java` has small helpers that build them in code, with no layout files. |
-| `LinkService.java`, `WsClient.java` | The voice link: a background service that keeps a secure WebSocket (a lasting two-way connection) open to Sinric Pro and checks each command's signature. |
+| `LinkService.java`, `WsClient.java`, `Signature.java` | The voice link: a background service that keeps a secure WebSocket (a lasting two-way connection) open to Sinric Pro and checks each command's signature. |
 | `FireActivity.java`, `BootReceiver.java` | Home-screen shortcuts, and restarting the voice link after the phone restarts. |
 | `Files.java` | Opening and saving the `.ir` files you pick. |
 
-`app/res/` holds the app icon. `tests/CodeTest.java` checks `Code`, `FlipperFile` and `PowerNames` against known codes and names.
+`app/res/` holds the app icon. `tests/CodeTest.java` checks `Code`, `FlipperFile` and `PowerNames` against known codes and names. `tests/org/openirremote/LinkTest.java` checks the voice link's WebSocket reader and signature check.
 
 ## Run the tests (any computer with Java 11 or newer)
 
@@ -28,7 +28,7 @@ All code is in `app/src/org/openirremote/`. There are no outside libraries.
 bash tools/run_tests.sh
 ```
 
-The tests check the IR encoders against well-known real codes, such as the LG, Samsung and Sony TV power buttons, and check the code-file reader.
+The tests check the IR encoders against well-known real codes, such as the LG, Samsung and Sony TV power buttons, and check the code-file reader. They also run the voice link's WebSocket reader against a small server inside the test: masked and fragmented messages, the 1 MB limit, negative and oversized lengths, ping, pong and close. And they check that a command signed with the wrong secret, or changed after signing, is refused.
 
 ## Build on Linux or macOS
 
@@ -58,6 +58,23 @@ The APK appears in `build-out/`. Without signing settings, the script signs with
    ```
 
    Add `-NoInstall` at the end to only build. The `-ExecutionPolicy Bypass` part is needed because Windows blocks scripts by default.
+
+## How this app is tested
+
+There are two kinds of test, and both run on GitHub.
+
+- **Plain Java tests** (`tools/run_tests.sh`, see above) run on every build.
+- **Emulator tests** (`.github/workflows/emulator.yml`) install the real APK on Android emulators for Android 8.0, 11 and 15, and use it the way a person would. `tools/emulator_test.sh` taps the screen through `adb`, reads the screen back with `uiautomator`, and watches the system log. Any crash or "app not responding" fails the run. It adds and renames a device, types good and bad codes, presses buttons, pins, renames and deletes the home-screen shortcut, opens and saves `.ir` files through Android's own file picker, turns the voice link on with made-up keys, turns the screen, leaves and reopens each page, force-stops the app and checks that everything was kept, and uninstalls it. Screenshots, screen dumps and the log of each run are kept as an artifact on the run's page.
+
+The emulator tests run on pull requests, on pushes to `main` that change the app or the tools, and on manual runs. A release waits for them: the tag build runs them on the same commit, and the release is only made when they pass.
+
+What the emulator cannot show:
+
+- **Real infrared light.** Emulators have no IR blaster, so the tests check that a press says "This phone has no IR blaster" and does not crash. Whether a TV reacts can only be checked on a phone with an IR blaster.
+- **A phone maker's own Android.** Emulators run Google's plain Android. Some makers change the launcher, the file picker or how background apps are stopped.
+- **A real Google Home link.** The tests use made-up Sinric Pro keys, so the server refuses the login and the app keeps retrying. That shows the app copes with a refused login, not that voice commands work end to end.
+
+A small helper app, used only by the tests (`tools/emulator/helper`), sets the clipboard and adds an "EmuTest files" folder to the file picker. It is never part of a release.
 
 ## Builds on GitHub
 
