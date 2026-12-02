@@ -14,8 +14,10 @@
 - The app warns when two devices share one Sinric Pro device ID.
 - Deleting a device greys out its home-screen shortcut and updates the voice link. Renaming a device updates its title bar and its shortcut label.
 - The voice link refuses oversized or malformed messages and compares signatures in constant time.
+- Deleting a device, or saving the keys again, while the voice link is connected no longer closes the app.
 - Shared file names keep letters from any language. Importing a file with no name no longer closes the app.
 - Release builds check that the tag, the app version and the changelog agree. Only tag builds get the release key, and the release notes list the APK's SHA-256 and its signing certificate.
+- Every pull request and release is tested on Android emulators for Android 8.0, 11 and 15 (see docs/BUILDING.md).
 - `tools/build_apk.sh` works from a folder with spaces in its path, and says plainly what is missing when the SDK or JDK is not found.
 
 ## v0.1.0 - 2026-12-02
