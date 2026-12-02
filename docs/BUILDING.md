@@ -14,12 +14,13 @@ All code is in `app/src/org/openirremote/`. There are no outside libraries.
 | `FlipperFile.java` | Reads and writes Flipper Zero `.ir` code files. Also plain Java. |
 | `Sender.java` | Sends timings through Android's IR service, with repeats. |
 | `Device.java`, `Store.java` | One device and its buttons, and saving the device list on the phone. |
+| `PowerNames.java` | Picks the On and Off buttons from a new device's button names. Plain Java, so it is tested too. |
 | `MainActivity.java`, `DeviceActivity.java`, `LinkActivity.java` | The three screens: the home screen, one device's page, and voice control. `Ui.java` has small helpers that build them in code, with no layout files. |
 | `LinkService.java`, `WsClient.java` | The voice link: a background service that keeps a secure WebSocket (a lasting two-way connection) open to Sinric Pro and checks each command's signature. |
 | `FireActivity.java`, `BootReceiver.java` | Home-screen shortcuts, and restarting the voice link after the phone restarts. |
 | `Files.java` | Opening and saving the `.ir` files you pick. |
 
-`app/res/` holds the app icon. `tests/CodeTest.java` checks `Code` and `FlipperFile` against known codes.
+`app/res/` holds the app icon. `tests/CodeTest.java` checks `Code`, `FlipperFile` and `PowerNames` against known codes and names.
 
 ## Run the tests (any computer with Java 11 or newer)
 

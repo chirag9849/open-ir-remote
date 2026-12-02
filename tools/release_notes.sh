@@ -9,6 +9,13 @@ TAG="${1:?Give the tag, for example v0.1.0}"
 APK="${2:?Give the APK path}"
 APKSIGNER="$ANDROID_HOME/build-tools/35.0.1/apksigner"
 
+REPO_URL="https://github.com/${GITHUB_REPOSITORY:-chirag9849/open-ir-remote}"
+echo "Download \`$(basename "$APK")\` below and open it on an Android 8 or newer phone that has an IR blaster."
+echo "The [setup guide]($REPO_URL/blob/main/docs/SETUP.md) walks through adding your first device."
+echo
+echo "## What is new in $TAG"
+echo
+
 # The CHANGELOG section: from the "## <tag> - ..." heading up to the next "## " heading.
 awk -v tag="$TAG" '
   /^## / { if (on) exit; if (index($0, "## " tag " ") == 1 || $0 == "## " tag) { on = 1; next } }
