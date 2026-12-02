@@ -43,7 +43,7 @@ public class MainActivity extends Activity {
 
         if (!Sender.hasBlaster(this)) {
             Ui.text(this, l, "This phone has no IR blaster, so it cannot send signals. "
-                    + "Phones with one include many Xiaomi, Redmi and Poco models.");
+                    + "Phones with one include many Xiaomi, Redmi, Poco and some OnePlus models.");
         }
         statusView = Ui.text(this, l, "");
 

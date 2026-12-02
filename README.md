@@ -2,7 +2,7 @@
 
 Open IR Remote turns an Android phone with an infrared (IR) blaster into a remote control for almost any device: a TV, projector, speaker, air conditioner or fan. You add your own devices and their buttons. You can then press them in the app, from a home-screen shortcut, or by voice through Google Home ("Hey Google, turn on the projector").
 
-An IR blaster is a small infrared light on the top edge of some phones. It sends the same invisible signals as a normal remote. Many Xiaomi, Redmi and Poco phones have one, as do some Honor, Huawei and Vivo models. The app tells you if your phone does not.
+An IR blaster is a small infrared light on the top edge of some phones. It sends the same invisible signals as a normal remote. Many Xiaomi, Redmi and Poco phones have one, as do some OnePlus, Honor, Huawei and Vivo models. The app tells you if your phone does not.
 
 ## What it does
 
