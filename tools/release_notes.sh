@@ -19,10 +19,13 @@ echo "## What is new in $TAG"
 echo
 
 # The CHANGELOG section: from the "## <tag> - ..." heading up to the next "## " heading.
-awk -v tag="$TAG" '
+# Blank lines at the start and end of the section are dropped.
+SECTION="$(awk -v tag="$TAG" '
   /^## / { if (on) exit; if (index($0, "## " tag " ") == 1 || $0 == "## " tag) { on = 1; next } }
   on { print }
-' "$ROOT/CHANGELOG.md" | sed -e '/./,$!d'
+' "$ROOT/CHANGELOG.md" | sed -e '/./,$!d')"
+[ -n "$SECTION" ] || { echo "CHANGELOG.md has no '## $TAG' section with text in it." >&2; exit 1; }
+printf '%s\n' "$SECTION"
 
 if command -v sha256sum >/dev/null; then SUM="$(sha256sum "$APK" | cut -d' ' -f1)"; else SUM="$(shasum -a 256 "$APK" | cut -d' ' -f1)"; fi
 CERT="$("$APKSIGNER" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n 1)"
