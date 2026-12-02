@@ -16,7 +16,9 @@ import java.util.List;
 
 /** Home screen: the device list, a power button for each, and the way into the settings. */
 public class MainActivity extends Activity {
-    static final String GUIDE_URL = "https://github.com/chirag9849/open-ir-remote#readme";
+    static final String REPO_URL = "https://github.com/chirag9849/open-ir-remote";
+    static final String GUIDE_URL = REPO_URL + "/blob/main/docs/SETUP.md";
+    static final String VOICE_GUIDE_URL = REPO_URL + "/blob/main/docs/GOOGLE_HOME.md";
     private static final int PICK_IR_FILE = 1;
 
     private final Handler h = new Handler(Looper.getMainLooper());

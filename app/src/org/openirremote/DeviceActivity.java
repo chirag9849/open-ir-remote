@@ -106,6 +106,7 @@ public class DeviceActivity extends Activity {
         if (name == null) return;
         String n = name.getText().toString().trim();
         d.name = n.isEmpty() ? "Device" : n;
+        String oldSinric = d.sinricId;
         d.sinricId = sinricId.getText().toString().trim();
         String on = (String) onPick.getSelectedItem();
         String off = (String) offPick.getSelectedItem();
@@ -114,6 +115,8 @@ public class DeviceActivity extends Activity {
         d.times = Ui.number(times, 1, 10, 1);
         d.gapMs = Ui.number(gap, 0, 5000, 100);
         Store.save(this, d);
+        // The voice link sends its list of device IDs when it connects, so reconnect after a change.
+        if (!d.sinricId.equals(oldSinric == null ? "" : oldSinric)) LinkService.restartIfOn(this);
     }
 
     /** Saves the form, then redraws the screen (after buttons change). */

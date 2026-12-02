@@ -8,7 +8,7 @@ You need an Android phone (Android 8 or newer) with an IR blaster. An IR blaster
 
 ## 2. Install the app
 
-1. On the phone, open the project's Releases page and download `OpenIRRemote.apk`.
+1. On the phone, open the project's [Releases page](https://github.com/chirag9849/open-ir-remote/releases) and download `OpenIRRemote.apk` from the newest release.
 2. Open the downloaded file. Android will warn that the app is not from the Play Store and ask you to allow installs from this source. Allow it, then tap Install.
 
 ## 3. Add your first device

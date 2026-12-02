@@ -55,6 +55,12 @@ public class LinkService extends Service {
         c.startForegroundService(new Intent(c, LinkService.class));
     }
 
+    /** Reconnects the voice link, if it is switched on, so it picks up new keys or device IDs. */
+    static void restartIfOn(Context c) {
+        if (Store.prefs(c).getBoolean("link", false))
+            c.startForegroundService(new Intent(c, LinkService.class).setAction(ACTION_RESTART));
+    }
+
     /** Sends a device's on or off code through the service, so it finishes even if the screen goes off. */
     static void fire(Context c, String deviceId, boolean on) {
         c.startForegroundService(new Intent(c, LinkService.class).setAction(ACTION_FIRE)

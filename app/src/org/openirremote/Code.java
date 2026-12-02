@@ -189,6 +189,8 @@ public final class Code {
             if (w.length != 3) throw new IllegalArgumentException("Write it as: " + canonicalProtocol(w[0]) + " <address> <command>");
             return parsed(w[0], number(w[1], true), number(w[2], true));
         }
+        if (w.length == 3 && w[0].matches("[A-Za-z][A-Za-z0-9]*"))
+            throw new IllegalArgumentException("Unknown protocol \"" + w[0] + "\". Supported: " + String.join(", ", PROTOCOLS) + ".");
         throw new IllegalArgumentException("Not a code I can read. Use e.g. \"NEC 0x04 0x08\", RAW timings, Pronto hex or a Flipper .ir block.");
     }
 

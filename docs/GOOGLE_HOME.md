@@ -48,7 +48,7 @@ You do this once, from the Google Home app on any phone:
 
 Your Sinric Pro devices now appear in Google Home. Try "Hey Google, turn on the projector".
 
-When you add more devices in Sinric Pro later, say "Hey Google, sync my devices".
+When you add more devices in Sinric Pro later, paste each new Device ID into the app and tap **Save**; the app reconnects by itself to pick it up. Then say "Hey Google, sync my devices".
 
 ## Step 5 (optional): One phrase for several devices
 
@@ -59,7 +59,8 @@ In the Google Home app, open **Automations**, add a new one, choose a voice star
 ## If it stops working
 
 - **Status says "Not set up":** a key is missing, or no device has a Sinric Pro ID.
-- **Status says "Reconnecting":** the phone has no internet, or a key is wrong. Copy the keys again.
+- **Status says "Reconnecting":** the phone has no internet, or the App Key is wrong. Copy the keys again.
+- **Status says "Connected", but voice commands do nothing:** the App Secret is probably wrong. The app checks every command against it and ignores any that do not match. Copy the App Secret again and tap **Save keys**.
 - **Works for a while, then stops:** the phone's battery saver closed the app. In the app's voice-control screen, tap **Open battery settings** and allow Open IR Remote to run in the background. Some phones also need the app "locked" in the recent-apps screen.
 - **Google says it worked but nothing happened:** the phone cannot see the device, or the code is wrong. Test the Power button from the app first.
 - **"Turn off" turns the device on:** the device has one power button that toggles. Google does not know whether the device is already on. Choose separate On and Off buttons if the device's code file has them.

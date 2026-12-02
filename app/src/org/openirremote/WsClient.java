@@ -10,6 +10,8 @@ import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.Map;
 
+import javax.net.ssl.HttpsURLConnection;
+import javax.net.ssl.SSLParameters;
 import javax.net.ssl.SSLSocket;
 import javax.net.ssl.SSLSocketFactory;
 
@@ -24,10 +26,20 @@ final class WsClient {
     private final Object writeLock = new Object();
 
     void connect(String host, int port, String path, Map<String, String> headers, int readTimeoutMs) throws IOException {
-        SSLSocket s = (SSLSocket) SSLSocketFactory.getDefault().createSocket();
-        s.connect(new InetSocketAddress(host, port), 15000);
+        // Connect a plain socket first (for the timeout), then layer TLS on it with the host name,
+        // so the server name is sent (SNI) and the certificate is checked against that name.
+        Socket plain = new Socket();
+        plain.connect(new InetSocketAddress(host, port), 15000);
+        SSLSocket s = (SSLSocket) ((SSLSocketFactory) SSLSocketFactory.getDefault()).createSocket(plain, host, port, true);
+        SSLParameters p = s.getSSLParameters();
+        p.setEndpointIdentificationAlgorithm("HTTPS");
+        s.setSSLParameters(p);
         s.setSoTimeout(15000);
         s.startHandshake();
+        if (!HttpsURLConnection.getDefaultHostnameVerifier().verify(host, s.getSession())) {
+            s.close();
+            throw new IOException("Server certificate does not match " + host);
+        }
         socket = s;
         in = s.getInputStream();
         out = s.getOutputStream();

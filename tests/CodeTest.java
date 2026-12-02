@@ -98,6 +98,13 @@ public class CodeTest {
                 catch (IllegalArgumentException e) { if (e.getMessage() == null || e.getMessage().isEmpty()) throw new AssertionError("no message for: " + s); }
             }
         });
+        test("An unknown protocol name lists the supported ones", () -> {
+            try { Code.parse("Samsung 0x07 0x02"); throw new AssertionError("accepted"); }
+            catch (IllegalArgumentException e) {
+                if (!e.getMessage().contains("Samsung32") || !e.getMessage().contains("SIRC"))
+                    throw new AssertionError("message lacks the list: " + e.getMessage());
+            }
+        });
         test("Flipper file: reads parsed and raw buttons, reports unsupported ones", () -> {
             String f = "Filetype: IR signals file\nVersion: 1\n# Comment\n#\nname: Power\ntype: parsed\nprotocol: NEC\n"
                     + "address: 04 00 00 00\ncommand: 08 00 00 00\n#\nname: Vol_up\ntype: raw\nfrequency: 38000\n"

@@ -1,6 +1,6 @@
 # Building the app yourself
 
-Most people should download the ready-made APK from the Releases page. Build it yourself if you want to change the code or sign it with your own key.
+Most people should download the ready-made APK from the [Releases page](https://github.com/chirag9849/open-ir-remote/releases). Build it yourself if you want to change the code or sign it with your own key.
 
 The app is plain Java with no Gradle and no Android Studio project. It is built directly with the Android command-line tools: `javac`, `d8`, `aapt2`, `zipalign` and `apksigner`.
 
@@ -25,13 +25,21 @@ The APK appears in `build-out/`. Without signing settings, the script signs with
 
 ## Build on Windows
 
-1. Unpack the Android command-line tools under `%LOCALAPPDATA%\AndroidTools`: a JDK, `d8.jar`, `aapt2.exe`, `zipalign.exe`, `apksigner.jar`, `platform-tools` and `platform\android-35\android.jar`.
+1. Install a JDK 17 and the Android SDK command-line tools, both under `%LOCALAPPDATA%\AndroidTools`. Then, from the command-line tools' `bin` folder, install the parts the build needs:
+
+   ```
+   sdkmanager --sdk_root=%LOCALAPPDATA%\AndroidTools "platforms;android-35" "build-tools;35.0.1" "platform-tools"
+   ```
+
+   The build script searches that folder for `javac.exe`, `d8.jar`, `aapt2.exe`, `zipalign.exe`, `apksigner.jar` and the android-35 `android.jar`, so the exact layout does not matter.
 2. Copy `signing.example.ps1` to `signing.local.ps1` and fill in your keystore. That file is git-ignored.
 3. Plug in the phone with USB debugging on and run `app\build.ps1`. Add `-NoInstall` to only build.
 
 ## Builds on GitHub
 
-`.github/workflows/build.yml` runs the tests and builds the APK on every push and pull request. The APK is attached to the run as an artifact.
+`.github/workflows/build.yml` runs the tests and builds the APK on every push and pull request. The APK is attached to the run as an artifact, which you can download from the run's page in the Actions tab while signed in to GitHub. It comes as a zip file.
+
+These test builds are signed with a new throwaway key each time, unless the repository's signing secrets are set. Android will not install one over another, or over a release, because the keys differ. To switch, uninstall the app first, which deletes its saved devices. Export your devices as `.ir` files first if you want to keep them.
 
 Pushing a tag such as `v0.1.0` also creates a GitHub release with the signed APK. Release builds need three repository secrets, set under Settings, Secrets and variables, Actions:
 

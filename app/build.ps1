@@ -2,7 +2,7 @@
 # Usage: app\build.ps1 [-NoInstall] [-out <path>]
 # Needs the Android command line tools unpacked under %LOCALAPPDATA%\AndroidTools (see docs/BUILDING.md).
 # Signing: signing.local.ps1 in the repo root (copy signing.example.ps1), or the KS_PATH, KS_PASS and
-# KS_ALIAS environment variables. The VT_KS_* names are also accepted.
+# KS_ALIAS environment variables.
 param([switch]$NoInstall, [string]$out = "$PSScriptRoot\..\build-out\OpenIRRemote.apk")
 $ErrorActionPreference = 'Stop'
 $t = "$env:LOCALAPPDATA\AndroidTools"
@@ -11,10 +11,9 @@ $d8 = (Get-ChildItem $t -Recurse -Filter d8.jar | Select-Object -First 1).FullNa
 $aapt2 = (Get-ChildItem $t -Recurse -Filter aapt2.exe | Select-Object -First 1).FullName
 $zip = (Get-ChildItem $t -Recurse -Filter zipalign.exe | Select-Object -First 1).FullName
 $signer = (Get-ChildItem $t -Recurse -Filter apksigner.jar | Select-Object -First 1).FullName
-$aj = "$t\platform\android-35\android.jar"
+$aj = (Get-ChildItem $t -Recurse -Filter android.jar | Where-Object { $_.FullName -match "android-35" } | Select-Object -First 1).FullName
 $d = $PSScriptRoot
 if (Test-Path "$d\..\signing.local.ps1") { . "$d\..\signing.local.ps1" }
-if (-not $env:KS_PATH) { $env:KS_PATH = $env:VT_KS_PATH; $env:KS_PASS = $env:VT_KS_PASS; $env:KS_ALIAS = $env:VT_KS_ALIAS }
 if (-not $env:KS_PATH -or -not $env:KS_PASS -or -not $env:KS_ALIAS) { throw 'Signing not set up: copy signing.example.ps1 to signing.local.ps1 and fill it in' }
 
 $w = Join-Path $env:TEMP ("openir-" + [guid]::NewGuid())

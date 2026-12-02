@@ -3,6 +3,7 @@ package org.openirremote;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -26,7 +27,7 @@ public class LinkActivity extends Activity {
         TextView title = Ui.text(this, l, "Voice control");
         title.setTextSize(24);
         Ui.text(this, l, "This links the app to Google Home through Sinric Pro, a free smart-home service "
-                + "(3 devices free). The full steps are in the setup guide.\n\n"
+                + "(3 devices free). The full steps, with help if it stops working, are in the Google Home guide (button at the bottom).\n\n"
                 + "1. Make a free account at sinric.pro.\n"
                 + "2. In the Sinric Pro portal, add a device of type Switch for each thing you want to control, and copy its device ID into that device's page in this app.\n"
                 + "3. Copy your App Key and App Secret from the portal into the boxes below.\n"
@@ -41,8 +42,7 @@ public class LinkActivity extends Activity {
                     .putString("appKey", key.getText().toString().trim())
                     .putString("appSecret", secret.getText().toString().trim())
                     .apply();
-            if (Store.prefs(this).getBoolean("link", false))
-                startForegroundService(new Intent(this, LinkService.class).setAction(LinkService.ACTION_RESTART));
+            LinkService.restartIfOn(this);
             Toast.makeText(this, "Saved", Toast.LENGTH_SHORT).show();
         });
 
@@ -67,6 +67,10 @@ public class LinkActivity extends Activity {
         Ui.button(this, l, "Open battery settings", v -> {
             try { startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); }
             catch (Exception e) { Toast.makeText(this, "Open Settings, Apps, Open IR Remote, Battery", Toast.LENGTH_LONG).show(); }
+        });
+        Ui.button(this, l, "Open the Google Home guide", v -> {
+            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(MainActivity.VOICE_GUIDE_URL))); }
+            catch (Exception e) { Toast.makeText(this, MainActivity.VOICE_GUIDE_URL, Toast.LENGTH_LONG).show(); }
         });
         tick();
     }
