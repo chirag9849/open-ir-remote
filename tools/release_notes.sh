@@ -7,6 +7,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TAG="${1:?Give the tag, for example v0.1.0}"
 APK="${2:?Give the APK path}"
+[ -n "${ANDROID_HOME:-}" ] || { echo "Set ANDROID_HOME to your Android SDK folder first. See docs/BUILDING.md." >&2; exit 1; }
+[ -f "$APK" ] || { echo "Cannot find $APK." >&2; exit 1; }
 APKSIGNER="$ANDROID_HOME/build-tools/35.0.1/apksigner"
 
 REPO_URL="https://github.com/${GITHUB_REPOSITORY:-chirag9849/open-ir-remote}"
