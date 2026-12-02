@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A test-only helper app for the emulator runs. It is never released and never installed on a phone.
+     It sets the clipboard (adb cannot type non-English letters, no-break spaces or line breaks) and
+     offers a small document provider, so the app's real file picker can open and save .ir files. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.openirremote.emutest"
+          android:versionCode="1" android:versionName="1">
+  <application android:label="EmuTest helper">
+    <activity android:name=".Clip" android:exported="true" android:excludeFromRecents="true"
+              android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    <provider android:name=".Docs" android:authorities="org.openirremote.emutest.docs" android:exported="true"
+              android:grantUriPermissions="true" android:permission="android.permission.MANAGE_DOCUMENTS">
+      <intent-filter><action android:name="android.content.action.DOCUMENTS_PROVIDER" /></intent-filter>
+    </provider>
+  </application>
+</manifest>
