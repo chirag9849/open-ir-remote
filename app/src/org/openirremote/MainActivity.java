@@ -40,8 +40,6 @@ public class MainActivity extends Activity {
 
     private void build() {
         LinearLayout l = Ui.page(this);
-        TextView title = Ui.text(this, l, "Open IR Remote");
-        title.setTextSize(24);
 
         if (!Sender.hasBlaster(this)) {
             Ui.text(this, l, "This phone has no IR blaster, so it cannot send signals. "

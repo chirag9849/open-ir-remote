@@ -27,7 +27,8 @@ find "$ROOT/app/src" -name '*.java' > "$W/src.txt"
 javac -encoding UTF-8 --release 11 -classpath "$AJ" -d "$W/obj" @"$W/src.txt"
 (cd "$W/obj" && jar cf "$W/classes.jar" .)
 java -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 --release --min-api 26 --lib "$AJ" --output "$W/dex" "$W/classes.jar"
-"$BT/aapt2" link --manifest "$ROOT/app/AndroidManifest.xml" -I "$AJ" --min-sdk-version 26 --target-sdk-version 34 -o "$W/base.apk"
+"$BT/aapt2" compile --dir "$ROOT/app/res" -o "$W/res.zip"
+"$BT/aapt2" link --manifest "$ROOT/app/AndroidManifest.xml" -I "$AJ" --min-sdk-version 26 --target-sdk-version 34 -o "$W/base.apk" "$W/res.zip"
 cp "$W/dex/classes.dex" "$W/classes.dex"
 (cd "$W" && jar uf base.apk classes.dex)
 "$BT/zipalign" -f 4 "$W/base.apk" "$W/aligned.apk"

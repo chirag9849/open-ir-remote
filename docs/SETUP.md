@@ -10,6 +10,23 @@ You need an Android phone (Android 8 or newer) with an IR blaster. An IR blaster
 
 1. On the phone, open the project's [Releases page](https://github.com/chirag9849/open-ir-remote/releases) and download `OpenIRRemote.apk` from the newest release.
 2. Open the downloaded file. Android will warn that the app is not from the Play Store and ask you to allow installs from this source. Allow it, then tap Install.
+3. Google Play Protect may say it has not seen this app before, because the app is not in the Play Store. You can let it scan the app, then install it. The wording of this message differs between phones.
+
+### Check the download (optional)
+
+Every release is built from this repository's code on GitHub and signed with the same key. To check a downloaded APK on a computer with the Android build tools, run:
+
+```bash
+apksigner verify --print-certs OpenIRRemote.apk
+```
+
+The line `Signer #1 certificate SHA-256 digest` should read:
+
+```
+2f07a02ed5098be6b5aa874fd2f19ac43a2c143c533bf25bebd481b489700f2e
+```
+
+An APK signed with a different key is not an official release. Android also refuses to install it over the official app.
 
 ## 3. Add your first device
 

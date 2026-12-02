@@ -30,7 +30,8 @@ try {
   & "$jdk\javac.exe" -encoding UTF-8 --release 11 -classpath $aj -d "$w\obj" @src; if ($LASTEXITCODE) { throw 'javac' }
   Push-Location "$w\obj"; & "$jdk\jar.exe" cf "$w\classes.jar" .; Pop-Location
   & "$jdk\java.exe" -cp $d8 com.android.tools.r8.D8 --release --min-api 26 --lib $aj --output "$w\dex" "$w\classes.jar"; if ($LASTEXITCODE) { throw 'd8' }
-  & $aapt2 link --manifest "$d\AndroidManifest.xml" -I $aj --min-sdk-version 26 --target-sdk-version 34 -o "$w\base.apk"; if ($LASTEXITCODE) { throw 'link' }
+  & $aapt2 compile --dir "$d\res" -o "$w\res.zip"; if ($LASTEXITCODE) { throw 'compile' }
+  & $aapt2 link --manifest "$d\AndroidManifest.xml" -I $aj --min-sdk-version 26 --target-sdk-version 34 -o "$w\base.apk" "$w\res.zip"; if ($LASTEXITCODE) { throw 'link' }
   Copy-Item "$w\dex\classes.dex" "$w\classes.dex" -Force
   Push-Location $w; & "$jdk\jar.exe" uf base.apk classes.dex; Pop-Location
   & $zip -f 4 "$w\base.apk" "$w\aligned.apk"; if ($LASTEXITCODE) { throw 'zipalign' }

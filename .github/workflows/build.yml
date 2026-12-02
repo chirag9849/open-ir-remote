@@ -39,13 +39,20 @@ jobs:
             exit 1
           fi
           OUT="$GITHUB_WORKSPACE/build-out" bash tools/build_apk.sh
+          # Facts for the release notes: the file's checksum and the signing certificate.
+          cd "$GITHUB_WORKSPACE/build-out"
+          sha256sum OpenIRRemote.apk | cut -d' ' -f1 > apk.sha256
+          "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify --print-certs OpenIRRemote.apk \
+            | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' > cert.sha256
       - name: Delete key file
         if: always()
         run: rm -f "$RUNNER_TEMP/key.jks"
       - uses: actions/upload-artifact@v4
         with:
           name: apk
-          path: build-out/*.apk
+          path: |
+            build-out/*.apk
+            build-out/*.sha256
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -54,6 +61,10 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: CHANGELOG.md
+          sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v4
         with:
           name: apk
@@ -63,5 +74,24 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         run: |
-          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "$TAG" --notes "Signed APK built on GitHub Actions. See CHANGELOG.md."
+          {
+            echo "Download \`OpenIRRemote.apk\` below and open it on an Android 8 or newer phone with an IR blaster."
+            echo "The [setup guide](https://github.com/$GITHUB_REPOSITORY/blob/main/docs/SETUP.md) walks through the first device."
+            echo
+            echo "## What is in $TAG"
+            echo
+            # The CHANGELOG section for this tag: from its heading to the next "## " heading.
+            awk -v tag="$TAG" 'index($0, "## " tag " ") == 1 || $0 == "## " tag {on = 1; next} /^## / {on = 0} on' CHANGELOG.md
+            echo
+            echo "## Check the download"
+            echo
+            echo "- SHA-256 of OpenIRRemote.apk: \`$(cat apk/apk.sha256)\`"
+            echo "- Signing certificate SHA-256: \`$(cat apk/cert.sha256)\`"
+          } > notes.md
+          cat notes.md
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --notes-file notes.md
+          else
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "$TAG" --notes-file notes.md
+          fi
           gh release upload "$TAG" apk/*.apk -R "$GITHUB_REPOSITORY" --clobber

@@ -1,6 +1,13 @@
 # Changelog
 
-## v0.1.0 - unreleased
+## Unreleased
+
+- A real app icon, in place of Android's generic "send" icon.
+- Each screen's title bar names the screen or device. The home screen no longer shows the app name twice.
+- The keyboard no longer opens by itself on a device page or the voice-control page.
+- The README shows the app, explains each permission, and the setup guide explains how to check a download.
+
+## v0.1.0 - 2026-12-02
 
 - First public version.
 - Add any number of devices, each with its own buttons.

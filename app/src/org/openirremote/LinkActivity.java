@@ -23,9 +23,8 @@ public class LinkActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        setTitle("Voice control");
         LinearLayout l = Ui.page(this);
-        TextView title = Ui.text(this, l, "Voice control");
-        title.setTextSize(24);
         Ui.text(this, l, "This links the app to Google Home through Sinric Pro, a free smart-home service "
                 + "(3 devices free). The full steps, with help if it stops working, are in the Google Home guide (button at the bottom).\n\n"
                 + "1. Make a free account at sinric.pro.\n"

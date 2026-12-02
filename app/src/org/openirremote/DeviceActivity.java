@@ -42,6 +42,7 @@ public class DeviceActivity extends Activity {
     }
 
     private void build() {
+        setTitle(d.name);
         LinearLayout l = Ui.page(this);
 
         Ui.heading(this, l, "Buttons");

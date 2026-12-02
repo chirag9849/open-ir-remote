@@ -4,7 +4,7 @@ Every remote button sends a code: a short pattern of infrared flashes. The phone
 
 ## The easiest source: Flipper-IRDB
 
-[Flipper-IRDB](https://github.com/Lucaslhm/Flipper-IRDB) is a free community library of IR codes in the Flipper Zero `.ir` format, which this app reads directly. It is sorted by device type, then brand, for example `TVs`, `Projectors` and `ACs`.
+[Flipper-IRDB](https://github.com/logickworkshop/Flipper-IRDB) is a free community library of IR codes in the Flipper Zero `.ir` format, which this app reads directly. It is sorted by device type, then brand, for example `TVs`, `Projectors` and `ACs`.
 
 To get a file onto your phone:
 

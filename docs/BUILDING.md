@@ -4,6 +4,23 @@ Most people should download the ready-made APK from the [Releases page](https://
 
 The app is plain Java with no Gradle and no Android Studio project. It is built directly with the Android command-line tools: `javac`, `d8`, `aapt2`, `zipalign` and `apksigner`.
 
+## How the code is laid out
+
+All code is in `app/src/org/openirremote/`. There are no outside libraries.
+
+| File | What it does |
+|---|---|
+| `Code.java` | Reads a code (protocol and numbers, raw timings, Pronto hex or a Flipper block) and turns it into the pattern of flashes and pauses that the IR blaster sends. Plain Java, so it is tested on any computer. |
+| `FlipperFile.java` | Reads and writes Flipper Zero `.ir` code files. Also plain Java. |
+| `Sender.java` | Sends timings through Android's IR service, with repeats. |
+| `Device.java`, `Store.java` | One device and its buttons, and saving the device list on the phone. |
+| `MainActivity.java`, `DeviceActivity.java`, `LinkActivity.java` | The three screens: the home screen, one device's page, and voice control. `Ui.java` has small helpers that build them in code, with no layout files. |
+| `LinkService.java`, `WsClient.java` | The voice link: a background service that keeps a secure WebSocket (a lasting two-way connection) open to Sinric Pro and checks each command's signature. |
+| `FireActivity.java`, `BootReceiver.java` | Home-screen shortcuts, and restarting the voice link after the phone restarts. |
+| `Files.java` | Opening and saving the `.ir` files you pick. |
+
+`app/res/` holds the app icon. `tests/CodeTest.java` checks `Code` and `FlipperFile` against known codes.
+
 ## Run the tests (any computer with Java 11 or newer)
 
 ```bash
@@ -14,7 +31,7 @@ The tests check the IR encoders against well-known real codes, such as the LG, S
 
 ## Build on Linux or macOS
 
-You need a JDK 17 and the Android SDK with `platforms;android-35` and `build-tools;35.0.1`.
+You need JDK 17 or newer and the Android SDK with `platforms;android-35` and `build-tools;35.0.1`.
 
 ```bash
 export ANDROID_HOME=/path/to/android-sdk
@@ -25,7 +42,7 @@ The APK appears in `build-out/`. Without signing settings, the script signs with
 
 ## Build on Windows
 
-1. Install a JDK 17 and the Android SDK command-line tools. Then, in **PowerShell**, from the command-line tools' `bin` folder, install the parts the build needs:
+1. Install JDK 17 or newer and the Android SDK command-line tools. Then, in **PowerShell**, from the command-line tools' `bin` folder, install the parts the build needs:
 
    ```powershell
    .\sdkmanager.bat --sdk_root="$env:LOCALAPPDATA\AndroidTools" "platforms;android-35" "build-tools;35.0.1" "platform-tools"

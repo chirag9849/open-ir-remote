@@ -1,8 +1,14 @@
-# Open IR Remote
+# <img src="docs/images/icon.png" alt="" width="40" align="top"> Open IR Remote
 
 Open IR Remote turns an Android phone with an infrared (IR) blaster into a remote control for almost any device: a TV, projector, speaker, air conditioner or fan. You add your own devices and their buttons. You can then press them in the app, from a home-screen shortcut, or by voice through Google Home ("Hey Google, turn on the projector").
 
 An IR blaster is a small infrared light on the top edge of some phones. It sends the same invisible signals as a normal remote. Many Xiaomi, Redmi and Poco phones have one, as do some OnePlus, Honor, Huawei and Vivo models. The app needs Android 8 or newer, and it tells you if your phone has no IR blaster.
+
+The app is free and open source. It has no ads and needs no account.
+
+![The home screen with three devices, and the page of one TV with its buttons](docs/images/screens.png)
+
+*The home screen and a device page. The devices are made-up examples.*
 
 ## What it does
 
@@ -15,9 +21,22 @@ An IR blaster is a small infrared light on the top edge of some phones. It sends
 
 All settings stay on the phone. The only outside connection is the optional link to Sinric Pro, and only when you switch it on.
 
+## Privacy and permissions
+
+Android lists these permissions when you install the app. This is what each one is for:
+
+| Permission | Why |
+|---|---|
+| Transmit infrared | Sends the button codes through the IR blaster. |
+| Full network access, view network connections | Only for the optional voice link to Sinric Pro. Nothing else goes online. |
+| Run in the background, prevent the phone from sleeping | Finishes a power press even if the screen turns off, and keeps the voice link running while voice control is on. |
+| Run at startup | Starts the voice link again after the phone restarts, only if voice control is on. |
+| Show notifications | Android shows a small notification while the app works in the background. |
+| Vibrate | A short buzz when a power press or voice command is sent or fails. |
+
 ## Get started
 
-1. Download `OpenIRRemote.apk` from the [Releases page](https://github.com/chirag9849/open-ir-remote/releases) and install it. Android will ask you to allow installs from your browser or file app. If the Releases page is empty, no release is out yet; [Building the app yourself](docs/BUILDING.md) explains the other options.
+1. Download `OpenIRRemote.apk` from the [Releases page](https://github.com/chirag9849/open-ir-remote/releases) and install it. Android will ask you to allow installs from your browser or file app. The [setup guide](docs/SETUP.md#2-install-the-app) explains the warnings you may see and how to check the download.
 2. Follow the [setup guide](docs/SETUP.md) to add your first device and find its codes.
 3. Optional: follow the [Google Home guide](docs/GOOGLE_HOME.md) to control it by voice.
 
@@ -36,7 +55,9 @@ All settings stay on the phone. The only outside connection is the optional link
 
 ## Contributing
 
-Bug reports, code files that work for your devices, and fixes are welcome. Open an issue or a pull request. The IR code tests run on any computer with Java: `bash tools/run_tests.sh`.
+Bug reports, code files that work for your devices, and fixes are welcome. Open an issue or a pull request. In a bug report, please name your phone model, its Android version, the device you are controlling, and the code file or code you used.
+
+The app is about 2,000 lines of plain Java with no outside libraries, and the APK is under 50 KB. [Building the app yourself](docs/BUILDING.md) shows how the code is laid out. The IR code tests run on any computer with Java: `bash tools/run_tests.sh`.
 
 ## License
 
