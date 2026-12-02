@@ -23,15 +23,10 @@ import android.widget.Toast;
 
 import org.json.JSONObject;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
 
 /**
  * Sends IR for shortcuts, and (when switched on) keeps a connection to Sinric Pro so that
@@ -193,13 +188,6 @@ public class LinkService extends Service {
         try { Thread.sleep(ms); } catch (InterruptedException ignored) {}
     }
 
-    static String hmac(String secret, String data) throws Exception {
-        Mac mac = Mac.getInstance("HmacSHA256");
-        mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
-        byte[] d = mac.doFinal(data.getBytes(StandardCharsets.UTF_8));
-        return android.util.Base64.encodeToString(d, android.util.Base64.NO_WRAP);
-    }
-
     private void handle(WsClient c, String secret, String raw) {
         try {
             JSONObject msg = new JSONObject(raw);
@@ -208,11 +196,8 @@ public class LinkService extends Service {
             if (payload == null || !"request".equals(payload.optString("type"))) return;
 
             // Only act on requests signed with this account's App Secret.
-            int b = raw.indexOf("\"payload\":");
-            int e = raw.indexOf(",\"signature\"", b);
             String got = msg.optJSONObject("signature") != null ? msg.getJSONObject("signature").optString("HMAC") : "";
-            if (b < 0 || e < 0 || !MessageDigest.isEqual(hmac(secret, raw.substring(b + 10, e)).getBytes(StandardCharsets.UTF_8),
-                    got.getBytes(StandardCharsets.UTF_8))) {
+            if (!Signature.valid(secret, raw, got)) {
                 Log.w(TAG, "bad signature, ignoring");
                 reply(c, secret, payload, false, new JSONObject(), "Signature is invalid");
                 return;
@@ -291,7 +276,7 @@ public class LinkService extends Service {
         if (req.has("instanceId")) pl.put("instanceId", req.optString("instanceId"));
         String ps = pl.toString();
         String out = "{\"header\":{\"payloadVersion\":2,\"signatureVersion\":1},\"payload\":" + ps
-                + ",\"signature\":{\"HMAC\":\"" + hmac(secret, ps) + "\"}}";
+                + ",\"signature\":{\"HMAC\":\"" + Signature.hmac(secret, ps) + "\"}}";
         c.sendText(out);
     }
 

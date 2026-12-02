@@ -11,7 +11,8 @@
 # Needs: adb on PATH with one device connected, and python3 (for tools/emulator/ui.py).
 # Never give it real Sinric Pro keys: it saves made-up ones and expects the server to refuse them.
 
-set -uo pipefail
+# No pipefail: many checks are "cmd | grep -q", and grep -q stopping early would fail the pipe.
+set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APK="${1:?Give the app APK}"
 HELPER="${2:?Give the helper APK}"
