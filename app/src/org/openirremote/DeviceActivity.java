@@ -17,6 +17,7 @@ import android.widget.Spinner;
 import android.widget.Toast;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /** One device: its buttons, which button is power, and its voice-control ID. */
@@ -89,9 +90,19 @@ public class DeviceActivity extends Activity {
         Ui.button(this, l, "Share these buttons as a .ir file", v -> { save(); export(); });
         Ui.button(this, l, "Delete this device", v -> new AlertDialog.Builder(this)
                 .setMessage("Delete " + d.name + " and all its buttons?")
-                .setPositiveButton("Delete", (x, y) -> { Store.delete(this, d.id); finish(); })
+                .setPositiveButton("Delete", (x, y) -> { deleteDevice(); finish(); })
                 .setNegativeButton("Cancel", null)
                 .show());
+    }
+
+    /** Deletes the device, greys out its home-screen shortcut, and drops its voice-control ID from the link. */
+    private void deleteDevice() {
+        Store.delete(this, d.id);
+        try {
+            ShortcutManager sm = getSystemService(ShortcutManager.class);
+            if (sm != null) sm.disableShortcuts(Collections.singletonList("power-" + d.id), d.name + " was deleted");
+        } catch (Exception ignored) {}
+        if (!d.sinricId.isEmpty()) LinkService.restartIfOn(this);
     }
 
     private Spinner spinner(LinearLayout l, List<String> items, String selected) {
